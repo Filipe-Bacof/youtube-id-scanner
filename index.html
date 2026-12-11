@@ -118,6 +118,47 @@
     .caixas { grid-template-columns: repeat(11, 26px); gap: 4px; }
     .caixa { width: 26px; height: 38px; font-size: 18px; }
   }
+
+  /* ===== Modos ===== */
+  .linha { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  #modos { display: grid; grid-template-columns: repeat(2, 170px); gap: 8px; }
+  #modos button { background: #0d0d0d; border: 1px solid #333; height: 64px; padding: 6px 10px; text-align: left; display: grid; gap: 2px; align-content: center; font-weight: 600; }
+  #modos button small { font-weight: 400; font-size: 11px; color: #888; line-height: 1.3; }
+  #modos button:hover { border-color: #666; }
+  #modos button.escolhido { border-color: #e62117; box-shadow: 0 0 0 1px #e62117; }
+  #modos button.escolhido:hover { border-color: #e62117; }
+  #indices button.ativo:disabled { opacity: .8; }
+  #indices button.testando { outline: 2px solid #fff; outline-offset: 1px; opacity: 1 !important; }
+
+  /* ===== Previews ===== */
+  .preview { display: none; gap: 12px; align-items: center; background: #141414; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px; }
+  .preview.visivel { display: flex; }
+  .preview .thumb { flex: none; width: 128px; aspect-ratio: 16/9; border-radius: 6px; overflow: hidden; background: #000; display: block; position: relative; }
+  .preview .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .preview .dados { display: grid; gap: 3px; min-width: 0; font-size: 13px; }
+  .titulo { color: #eee; font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .autor { color: #aaa; font-size: 12px; }
+  .autor a { color: #aaa; }
+  .idtxt { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #777; }
+  .preview a.abrir { color: #8ab4f8; font-size: 12px; text-decoration: none; }
+  .preview a.abrir:hover { text-decoration: underline; }
+
+  .slot .thumb { flex: none; width: 176px; aspect-ratio: 16/9; border-radius: 6px; overflow: hidden; background: #000; position: relative; display: block; }
+  .slot .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; color: #fff; background: rgba(0,0,0,.25); opacity: 0; transition: .2s; }
+  .thumb:hover .play { opacity: 1; }
+  .slot .dados { display: grid; gap: 4px; min-width: 0; }
+  .slot .dados .url { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: #3ddc84; text-decoration: none; word-break: break-all; }
+  .slot .dados .url:hover { text-decoration: underline; }
+  .slot .dados .mudanca { font-size: 12px; color: #888; }
+  .slot .dados .mudanca code { color: #ff6b6b; background: #2a1414; padding: 0 4px; border-radius: 3px; }
+  .slot.vazio { justify-content: center; color: #666; font-size: 13px; }
+
+  @media (max-width: 620px) {
+    .slot { flex-wrap: wrap; }
+    .slot .thumb { width: 100%; }
+    #modos { grid-template-columns: 1fr 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -129,11 +170,28 @@
       <input id="url" value="" placeholder="https://www.youtube.com/watch?v=613KF0YK9Uw" autocomplete="off" spellcheck="false">
       <span class="validacao" id="validacao"></span>
     </label>
+    <div class="preview" id="previewColado">
+      <a class="thumb" id="pcThumbLink" target="_blank" rel="noopener"><img id="pcThumb" alt=""></a>
+      <div class="dados">
+        <div class="titulo" id="pcTitulo"></div>
+        <div class="autor" id="pcAutor"></div>
+        <div class="idtxt" id="pcId"></div>
+        <a class="abrir" id="pcAbrir" target="_blank" rel="noopener">Abrir no YouTube ↗</a>
+      </div>
+    </div>
     <div class="campo">Caractere a alterar
       <div id="indices"></div>
     </div>
-    <div class="campo">Parar de procurar quando encontrar
-      <div id="metas"></div>
+    <div class="linha">
+      <div class="campo">Parar de procurar quando encontrar
+        <div id="metas"></div>
+      </div>
+      <div class="campo">Modo
+        <div id="modos">
+          <button type="button" data-modo="auto">Automático<small>Você escolhe o caractere; a busca não tem fim</small></button>
+          <button type="button" data-modo="vizinhos">Caractere a caractere<small>Testa cada posição, uma por vez, com o resto original</small></button>
+        </div>
+      </div>
     </div>
     <div class="acoes">
       <button id="procurar">Procurar</button>
@@ -151,14 +209,18 @@
     <b>14,8 bilhões</b> de vídeos públicos em meados de 2024. Isso dá aproximadamente <b>1 vídeo a cada 1,25 bilhão de IDs</b>.
     A 100 verificações por segundo, encontrar um único vídeo leva em média uns <b>4 a 5 meses</b>.
     Mesmo escaneando milhões de IDs, o normal é não achar nada.
+    <br><br>
+    <b>Modo caractere a caractere:</b> troca uma posição por vez e mantém as outras 10 iguais ao original.
+    São só <b>645 combinações</b> (10 posições × 63 trocas + 15 trocas no último caractere), que terminam em poucos segundos.
   </div>
+
   <div class="palco">
     <div class="prefixo">https://www.youtube.com/watch?v=</div>
     <div class="scanner" id="scanner">
       <div class="varredura"></div>
       <div class="caixas" id="caixas"></div>
     </div>
-    <div class="estado" id="estado">Escolha o caractere e clique em Procurar.</div>
+    <div class="estado" id="estado">Cole um link, escolha o modo e clique em Procurar.</div>
     <div class="dica" id="dica">
       🔊 Pode continuar usando o computador enquanto a procura acontece; deixe só esta aba aberta.
       O processo pode demorar bastante, mas um <b>feedback sonoro</b> é emitido sempre que uma URL válida for encontrada.
@@ -180,14 +242,23 @@ var ALFABETO_ULTIMO = "AEIMQUYcgkosw048";
 var SIMULTANEOS = 8;
 
 var indiceAtual = 0;
+var modoAtual = "auto";  // "auto" ou "vizinhos"
+var metaAtual = 1;
 var sessao = 0;          // invalida callbacks de buscas anteriores
 var rodando = false;
 var audio = null;
-var metaAtual = 1;
 var buscaAtual = null;   // controle da busca em andamento
 var idValido = null;     // ID extraído da URL digitada
 
 function $(id) { return document.getElementById(id); }
+function alfabetoDe(p) { return p === 10 ? ALFABETO_ULTIMO : ALFABETO; }
+function linkDe(id) { return "https://www.youtube.com/watch?v=" + id; }
+function thumbDe(id) { return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"; }
+function escapar(t) {
+  return String(t).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
 
 function extrairId(texto) {
   texto = texto.trim();
@@ -196,26 +267,42 @@ function extrairId(texto) {
   return m ? m[1] : null;
 }
 
-// Ordem de troca: o caractere escolhido, depois os anteriores (à esquerda),
-// depois os próximos (à direita). Assim a busca percorre todas as combinações.
-function ordemDeTroca(pos) {
-  var ordem = [];
+/* ===== Geração de IDs ===== */
+// Modo automático: o caractere escolhido avança como um odômetro; ao esgotar,
+// avançam os anteriores (à esquerda) e depois os próximos (à direita).
+function geradorAutomatico(id, pos) {
+  var chars = id.split(""), ordem = [];
   for (var i = pos; i >= 0; i--) ordem.push(i);
   for (var j = pos + 1; j < 11; j++) ordem.push(j);
-  return ordem;
+  return {
+    total: null,
+    proximo: function () {
+      for (var k = 0; k < ordem.length; k++) {
+        var p = ordem[k], alfa = alfabetoDe(p);
+        var x = alfa.indexOf(chars[p]);
+        if (x + 1 < alfa.length) { chars[p] = alfa[x + 1]; return { id: chars.join(""), pos: pos }; }
+        chars[p] = alfa[0];
+      }
+      return null;
+    }
+  };
 }
 
-function avancar(chars, ordem) {
-  for (var k = 0; k < ordem.length; k++) {
-    var p = ordem[k];
-    var alfa = p === 10 ? ALFABETO_ULTIMO : ALFABETO;
-    var i = alfa.indexOf(chars[p]);
-    if (i + 1 < alfa.length) { chars[p] = alfa[i + 1]; return true; }
-    chars[p] = alfa[0];
+// Modo caractere a caractere: troca uma posição por vez, com as outras 10 originais.
+function geradorVizinhos(id) {
+  var lista = [];
+  for (var p = 0; p < 11; p++) {
+    var alfa = alfabetoDe(p);
+    for (var k = 0; k < alfa.length; k++) {
+      if (alfa[k] === id[p]) continue;
+      lista.push({ id: id.slice(0, p) + alfa[k] + id.slice(p + 1), pos: p });
+    }
   }
-  return false;
+  var i = 0;
+  return { total: lista.length, proximo: function () { return i < lista.length ? lista[i++] : null; } };
 }
 
+/* ===== Verificação ===== */
 // Vídeo real = miniatura 320x180; inexistente = erro 404 ou imagem cinza 120x90
 function verificar(id, callback) {
   var img = new Image(), terminou = false;
@@ -223,10 +310,38 @@ function verificar(id, callback) {
   function fim(ok) { if (terminou) return; terminou = true; clearTimeout(timer); callback(ok); }
   img.onload = function () { fim(img.naturalWidth > 120); };
   img.onerror = function () { fim(false); };
-  img.src = "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg?t=" + Date.now();
+  img.src = thumbDe(id) + "?t=" + Date.now();
 }
 
-/* ===== Som de "tada" (gerado no navegador, sem arquivo externo) ===== */
+// Título e canal do vídeo (noembed, com o oEmbed do YouTube como reserva)
+var cacheInfo = {};
+function buscarInfo(id, callback) {
+  if (cacheInfo[id]) return callback(cacheInfo[id]);
+  var alvo = encodeURIComponent(linkDe(id));
+  function pronto(j) {
+    if (j && !j.error && j.title) {
+      cacheInfo[id] = { titulo: j.title, autor: j.author_name || "", autorUrl: j.author_url || "" };
+      callback(cacheInfo[id]);
+      return true;
+    }
+    return false;
+  }
+  fetch("https://noembed.com/embed?url=" + alvo)
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!pronto(j)) throw 0; })
+    .catch(function () {
+      fetch("https://www.youtube.com/oembed?format=json&url=" + alvo)
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (!pronto(j)) callback(null); })
+        .catch(function () { callback(null); });
+    });
+}
+
+/* ===== Som (gerado no navegador, sem arquivo externo) ===== */
+function liberarAudio() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (audio && audio.state === "suspended") audio.resume();
+}
 function tada() {
   if (!audio) return;
   var t0 = audio.currentTime + 0.02;
@@ -243,49 +358,48 @@ function tada() {
     o.connect(g); g.connect(mestre);
     o.start(t0 + inicio); o.stop(t0 + inicio + dur + 0.05);
   }
-  // "ta-" curto
   nota(523.25, 0, 0.18); nota(659.25, 0, 0.18);
-  // "-daaa" acorde longo
   [523.25, 659.25, 783.99, 1046.5].forEach(function (f) { nota(f, 0.2, 1.2); });
   nota(1046.5, 0.2, 1.2, "sine");
 }
 
 /* ===== Botões de índice ===== */
 function montarBotoes() {
-  var id = extrairId($("url").value) || "";
+  var id = idValido || "";
   var box = $("indices");
   box.innerHTML = "";
+  var todos = modoAtual === "vizinhos";
   for (var i = 0; i < 11; i++) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = i === indiceAtual ? "ativo" : "";
-    b.disabled = rodando;
+    b.className = (todos || i === indiceAtual) ? "ativo" : "";
+    b.disabled = rodando || todos;
     b.innerHTML = "<small>" + (i + 1) + "</small><span>" + (id[i] || "·") + "</span>";
     (function (i) { b.onclick = function () { indiceAtual = i; atualizar(); }; })(i);
     box.appendChild(b);
   }
 }
+function marcarPosicaoTestada(pos) {
+  var bs = $("indices").children;
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("testando", i === pos);
+}
 
 /* ===== Caixas do loading ===== */
 var caixas = [];
-function montarCaixas() {
-  var box = $("caixas");
-  box.innerHTML = "";
-  caixas = [];
+(function montarCaixas() {
   for (var i = 0; i < 11; i++) {
     var c = document.createElement("div");
     c.className = "caixa";
-    box.appendChild(c);
+    $("caixas").appendChild(c);
     caixas.push(c);
   }
-}
-montarCaixas();
+})();
 
-function mostrarId(id, piscar) {
+function mostrarId(id, piscar, alvo) {
+  if (alvo === undefined) alvo = modoAtual === "vizinhos" ? -1 : indiceAtual;
   for (var i = 0; i < 11; i++) {
-    var ch = id[i] || "·";
-    var c = caixas[i];
-    c.classList.toggle("alvo", i === indiceAtual);
+    var ch = id[i] || "·", c = caixas[i];
+    c.classList.toggle("alvo", i === alvo);
     if (c.textContent !== ch) {
       c.textContent = ch;
       if (piscar && c.animate) {
@@ -298,46 +412,114 @@ function mostrarId(id, piscar) {
   }
 }
 
-/* ===== Lista de encontrados (medalhas / troféu) ===== */
+/* ===== Lista de encontrados ===== */
 function medalhas(qtd) {
   if (qtd === 1) return ["🏆"];
   return ["🥇", "🥈", "🥉"].slice(0, qtd);
 }
 
-function montarLista(meta, encontrados) {
+// Monta o conteúdo de um item encontrado: medalha + preview + dados
+function conteudoAchado(icone, item, original) {
+  var link = linkDe(item.id);
+  var mudanca = "";
+  if (original && item.pos !== undefined) {
+    mudanca = '<span class="mudanca">Posição ' + (item.pos + 1) + ': <code>' + escapar(original[item.pos]) +
+      '</code> → <code>' + escapar(item.id[item.pos]) + '</code></span>';
+  }
+  return '<span class="medalha">' + icone + '</span>' +
+    '<a class="thumb" href="' + link + '" target="_blank" rel="noopener"><img src="' + thumbDe(item.id) +
+    '" alt=""><span class="play">▶</span></a>' +
+    '<div class="dados"><div class="titulo">Carregando informações…</div><div class="autor"></div>' +
+    '<a class="url" href="' + link + '" target="_blank" rel="noopener">' + link + '</a>' + mudanca + '</div>';
+}
+function preencherInfo(slot, id) {
+  buscarInfo(id, function (info) {
+    var t = slot.querySelector(".titulo"), a = slot.querySelector(".autor");
+    if (!t) return;
+    if (!info) { t.textContent = "Vídeo encontrado (sem título disponível)"; return; }
+    t.textContent = info.titulo;
+    a.innerHTML = info.autorUrl
+      ? '<a href="' + escapar(info.autorUrl) + '" target="_blank" rel="noopener">' + escapar(info.autor) + '</a>'
+      : escapar(info.autor);
+  });
+}
+
+function montarLista(meta, encontrados, original, buscando) {
   encontrados = encontrados || [];
   var lista = $("lista");
   lista.innerHTML = "";
+
+  if (modoAtual === "vizinhos") {
+    encontrados.forEach(function (item) {
+      var s = document.createElement("div");
+      s.className = "slot achado sem-anim";
+      s.innerHTML = conteudoAchado("🏆", item, original);
+      lista.appendChild(s);
+      preencherInfo(s, item.id);
+    });
+    if (!encontrados.length) {
+      var v = document.createElement("div");
+      v.className = "slot vazio";
+      v.textContent = buscando ? "Nenhum vizinho encontrado ainda…" : "Os vizinhos encontrados aparecem aqui, cada um com seu troféu.";
+      lista.appendChild(v);
+    }
+    return;
+  }
+
   medalhas(Math.max(meta, encontrados.length)).forEach(function (m, i) {
     var s = document.createElement("div");
-    s.className = "slot";
-    var vid = encontrados[i];
-    if (vid) {
-      var link = "https://www.youtube.com/watch?v=" + vid;
+    var item = encontrados[i];
+    if (item) {
       s.className = "slot achado sem-anim";
-      s.innerHTML = '<span class="medalha">' + m + '</span><span class="texto"><a href="' + link +
-        '" target="_blank" rel="noopener">' + link + '</a></span>';
+      s.innerHTML = conteudoAchado(m, item, null);
+      preencherInfo(s, item.id);
     } else {
+      s.className = "slot";
       s.innerHTML = '<span class="medalha">' + m + '</span><span class="texto">aguardando…</span>';
     }
     lista.appendChild(s);
   });
 }
 
+// Acrescenta um item recém-encontrado com animação
+function adicionarAchado(item, original, indice) {
+  var lista = $("lista");
+  var vazio = lista.querySelector(".slot.vazio");
+  if (vazio) vazio.remove();
+  var s;
+  if (modoAtual === "vizinhos") {
+    s = document.createElement("div");
+    lista.appendChild(s);
+    s.className = "slot achado";
+    s.innerHTML = conteudoAchado("🏆", item, original);
+  } else {
+    s = lista.children[indice];
+    var icone = s.querySelector(".medalha").textContent;
+    s.className = "slot achado";
+    s.innerHTML = conteudoAchado(icone, item, null);
+  }
+  preencherInfo(s, item.id);
+}
+
 /* ===== Seletor de meta (1, 2 ou 3 URLs) ===== */
 function montarMetas() {
   var box = $("metas");
   box.innerHTML = "";
+  var travado = modoAtual === "vizinhos";
   for (var i = 1; i <= 3; i++) {
     var b = document.createElement("button");
     b.type = "button";
     var icone = (metaAtual === 1 && i === 1) ? "🏆" : ["🥇", "🥈", "🥉"][i - 1];
     b.className = (i <= metaAtual ? "dentro" : "fora") + (i === metaAtual ? " escolhido" : "");
-    b.title = i === 1 ? "Parar ao encontrar 1 URL válida" : "Parar ao encontrar " + i + " URLs válidas";
+    b.title = travado ? "No modo caractere a caractere todas as combinações são verificadas"
+      : (i === 1 ? "Parar ao encontrar 1 URL válida" : "Parar ao encontrar " + i + " URLs válidas");
     b.innerHTML = '<span class="icone">' + icone + '</span>';
+    // o troféu continua clicável (easter egg); as medalhas ficam travadas no modo caractere a caractere
+    if (travado && i > 1) b.disabled = true;
     (function (i) {
       b.onclick = function () {
         contarCliquesTrofeu(i);
+        if (travado) return;
         metaAtual = i;
         montarMetas();
         if (buscaAtual) buscaAtual.alterarMeta(i);
@@ -346,6 +528,23 @@ function montarMetas() {
     })(i);
     box.appendChild(b);
   }
+}
+
+/* ===== Seletor de modo ===== */
+function montarModos() {
+  Array.prototype.forEach.call(document.querySelectorAll("#modos button"), function (b) {
+    b.classList.toggle("escolhido", b.dataset.modo === modoAtual);
+    b.disabled = rodando;
+    b.onclick = function () {
+      if (rodando) return;
+      modoAtual = b.dataset.modo;
+      if (modoAtual === "vizinhos") metaAtual = 1; // sempre volta ao troféu
+      montarModos();
+      montarMetas();
+      montarLista(metaAtual);
+      atualizar();
+    };
+  });
 }
 
 /* ===== Easter egg: 5 cliques seguidos no troféu ===== */
@@ -357,8 +556,7 @@ function contarCliquesTrofeu(i) {
   ultimoCliqueTrofeu = agora;
   if (cliquesTrofeu >= 5) {
     cliquesTrofeu = 0;
-    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
-    if (audio && audio.state === "suspended") audio.resume();
+    liberarAudio();
     tada();
     setTimeout(function () {
       var icone = document.querySelector("#metas button .icone");
@@ -371,15 +569,16 @@ function contarCliquesTrofeu(i) {
   }
 }
 
-/* ===== Validação da URL em tempo real ===== */
+/* ===== Validação e preview da URL colada ===== */
 var validacaoToken = 0, validacaoTimer = null;
 function validarUrl() {
-  var campo = $("url"), msg = $("validacao");
+  var campo = $("url"), msg = $("validacao"), prev = $("previewColado");
   var texto = campo.value.trim();
   var token = ++validacaoToken;
   clearTimeout(validacaoTimer);
   campo.classList.remove("ok", "aviso", "erro");
   msg.className = "validacao";
+  prev.classList.remove("visivel");
 
   if (!texto) { idValido = null; msg.textContent = ""; atualizarBotaoProcurar(); return; }
 
@@ -402,8 +601,24 @@ function validarUrl() {
       msg.className = "validacao " + (existe ? "ok" : "aviso");
       campo.classList.add(existe ? "ok" : "aviso");
       msg.textContent = existe
-        ? "✓ Vídeo encontrado (ID " + id + ")."
+        ? "✓ Vídeo encontrado."
         : "⚠ Esse vídeo não foi encontrado no YouTube, mas a procura pode ser feita mesmo assim.";
+      if (!existe) return;
+
+      $("pcThumb").src = thumbDe(id);
+      $("pcThumbLink").href = linkDe(id);
+      $("pcAbrir").href = linkDe(id);
+      $("pcId").textContent = "ID: " + id;
+      $("pcTitulo").textContent = "Carregando informações…";
+      $("pcAutor").textContent = "";
+      prev.classList.add("visivel");
+      buscarInfo(id, function (info) {
+        if (token !== validacaoToken) return;
+        $("pcTitulo").textContent = info ? info.titulo : "Título indisponível";
+        $("pcAutor").innerHTML = !info ? "" : info.autorUrl
+          ? '<a href="' + escapar(info.autorUrl) + '" target="_blank" rel="noopener">' + escapar(info.autor) + '</a>'
+          : escapar(info.autor);
+      });
     });
   }, 300);
 }
@@ -417,10 +632,6 @@ function atualizar() {
   if (!rodando) mostrarId(idValido || "", false);
 }
 $("url").oninput = function () { validarUrl(); atualizar(); };
-validarUrl();
-montarMetas();
-montarLista(metaAtual);
-atualizar();
 
 function formatarTempo(ms) {
   var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
@@ -432,26 +643,24 @@ function formatarTempo(ms) {
 $("procurar").onclick = function () {
   var id = idValido;
   if (!id) return;
+  liberarAudio(); // o som só pode ser liberado a partir de um clique
 
-  // o som só pode ser liberado a partir de um clique
-  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
-  if (audio && audio.state === "suspended") audio.resume();
-
+  var modo = modoAtual;
   var meta = metaAtual;
   var minhaSessao = ++sessao;
-  var chars = id.split("");
-  var ordem = ordemDeTroca(indiceAtual);
+  var gerador = modo === "vizinhos" ? geradorVizinhos(id) : geradorAutomatico(id, indiceAtual);
   var verificados = 0, ativos = 0, encontrados = [];
   var esgotou = false, inicio = Date.now();
-  var ultimoId = id, desenhoPendente = false;
+  var ultimo = { id: id, pos: indiceAtual }, desenhoPendente = false;
 
-  montarLista(meta);
   rodando = true;
+  montarLista(meta, [], id, true);
   montarBotoes();
+  montarModos();
   $("url").disabled = true;
   $("procurar").disabled = true; $("interromper").disabled = false;
   $("scanner").className = "scanner buscando";
-  $("dica").classList.add("visivel");
+  $("dica").classList.toggle("visivel", modo === "auto");
   document.title = "🔎 Procurando… | YouTube ID Scanner";
 
   function desenhar() {
@@ -460,78 +669,104 @@ $("procurar").onclick = function () {
     requestAnimationFrame(function () {
       desenhoPendente = false;
       if (minhaSessao !== sessao || !rodando) return;
-      mostrarId(ultimoId, true);
       var seg = (Date.now() - inicio) / 1000;
-      $("estado").innerHTML = "Verificados <b>" + verificados.toLocaleString("pt-BR") + "</b> IDs · " +
-        Math.round(verificados / Math.max(seg, 1)) + "/s · " + formatarTempo(Date.now() - inicio) +
-        ' · <b class="ok">' + encontrados.length + "/" + meta + " encontrados</b>";
+      var vel = Math.round(verificados / Math.max(seg, 1)) + "/s · " + formatarTempo(Date.now() - inicio);
+      if (modo === "vizinhos") {
+        mostrarId(ultimo.id, true, ultimo.pos);
+        marcarPosicaoTestada(ultimo.pos);
+        $("estado").innerHTML = "Testando a posição <b>" + (ultimo.pos + 1) + "</b> de 11 · " +
+          verificados + "/" + gerador.total + " · " + vel +
+          ' · <b class="ok">🏆 ' + encontrados.length + " encontrado(s)</b>";
+      } else {
+        mostrarId(ultimo.id, true);
+        $("estado").innerHTML = "Verificados <b>" + verificados.toLocaleString("pt-BR") + "</b> IDs · " + vel +
+          ' · <b class="ok">' + encontrados.length + "/" + meta + " encontrados</b>";
+      }
     });
   }
 
-  function encerrar(tipo, idFinal) {
+  function encerrar(tipo, idFinal, alvo) {
     if (!rodando || minhaSessao !== sessao) return;
     rodando = false;
-    mostrarId(idFinal, false);
+    buscaAtual = null;
+    mostrarId(idFinal, false, alvo);
     $("scanner").className = "scanner " + tipo;
     $("dica").classList.remove("visivel");
-    buscaAtual = null;
     $("url").disabled = false;
     $("interromper").disabled = true;
     atualizarBotaoProcurar();
     montarBotoes();
+    montarModos();
     var resumo = verificados.toLocaleString("pt-BR") + " IDs verificados em " + formatarTempo(Date.now() - inicio);
     if (tipo === "concluido") {
       $("estado").innerHTML = '<b class="ok">Concluído! ' + encontrados.length + " URL(s) válida(s) encontrada(s).</b> " + resumo;
       document.title = "🏆 Encontrado! | YouTube ID Scanner";
-    } else if (tipo === "parado") {
+    } else if (esgotou && modo === "vizinhos") {
+      $("estado").textContent = "Todas as " + gerador.total + " combinações foram verificadas e nenhum vizinho existe. " + resumo;
+      document.title = "YouTube ID Scanner";
+      montarLista(meta, [], id, false);
+      $("lista").firstChild.textContent = "Nenhum vizinho deste vídeo existe no YouTube.";
+    } else {
       $("estado").textContent = (esgotou ? "Todas as combinações foram verificadas. " : "Procura interrompida. ") + resumo;
       document.title = "YouTube ID Scanner";
     }
   }
-  $("interromper").onclick = function () { encerrar("parado", ultimoId); };
+  $("interromper").onclick = function () { encerrar("parado", ultimo.id, modo === "vizinhos" ? ultimo.pos : undefined); };
 
-  // A meta pode ser trocada durante a procura
+  // A meta pode ser trocada durante a procura (só no modo automático)
   buscaAtual = {
     alterarMeta: function (n) {
+      if (modo !== "auto") return;
       meta = n;
-      montarLista(meta, encontrados);
-      if (encontrados.length >= meta) encerrar("concluido", encontrados[encontrados.length - 1]);
+      montarLista(meta, encontrados, null, true);
+      if (encontrados.length >= meta) encerrar("concluido", encontrados[encontrados.length - 1].id);
       else desenhar();
     }
   };
 
-  function registrarAchado(vid) {
-    var slot = $("lista").children[encontrados.length];
-    encontrados.push(vid);
-    var link = "https://www.youtube.com/watch?v=" + vid;
-    slot.classList.add("achado");
-    slot.querySelector(".texto").innerHTML = '<a href="' + link + '" target="_blank" rel="noopener">' + link + "</a>";
+  function registrarAchado(item) {
+    encontrados.push(item);
+    adicionarAchado(item, id, encontrados.length - 1);
     tada();
-    if (encontrados.length >= meta) encerrar("concluido", vid);
+    if (modo === "auto" && encontrados.length >= meta) encerrar("concluido", item.id);
   }
 
   function puxar() {
     while (rodando && minhaSessao === sessao && ativos < SIMULTANEOS) {
-      if (!avancar(chars, ordem)) { esgotou = true; break; }
-      var vid = chars.join("");
-      ultimoId = vid;
+      var item = gerador.proximo();
+      if (!item) { esgotou = true; break; }
+      ultimo = item;
       ativos++;
       desenhar();
-      (function (vid) {
-        verificar(vid, function (ok) {
+      (function (item) {
+        verificar(item.id, function (ok) {
           ativos--;
           if (minhaSessao !== sessao || !rodando) return;
           verificados++;
-          if (ok) registrarAchado(vid);
+          if (ok) registrarAchado(item);
           desenhar();
           puxar();
         });
-      })(vid);
+      })(item);
     }
-    if (esgotou && ativos === 0) encerrar("parado", ultimoId);
+    if (rodando && esgotou && ativos === 0) {
+      if (encontrados.length) {
+        var u = encontrados[encontrados.length - 1];
+        encerrar("concluido", u.id, modo === "vizinhos" ? u.pos : undefined);
+      } else {
+        encerrar("parado", id, -1);
+      }
+    }
   }
   puxar();
 };
+
+/* ===== Início ===== */
+validarUrl();
+montarModos();
+montarMetas();
+montarLista(metaAtual);
+atualizar();
 </script>
 </body>
 </html>
