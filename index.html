@@ -98,6 +98,17 @@
   .slot.achado .medalha { filter: none; opacity: 1; animation: quicar .6s ease-out; }
   .slot.achado .texto a { color: #3ddc84; text-decoration: none; }
   .slot.achado .texto a:hover { text-decoration: underline; }
+  /* toast do easter egg */
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+    background: #1f1a0e; border: 1px solid #7a5d12; color: #f5d77a; border-radius: 12px; padding: 12px 18px;
+    display: flex; align-items: center; gap: 12px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    transition: transform .35s ease, opacity .35s ease; z-index: 10; }
+  .toast.visivel { transform: translate(-50%, 0); opacity: 1; }
+  .toast .icone { font-size: 28px; }
+  .toast b { color: #ffe9a6; display: block; }
+  @keyframes girarTrofeu { 0% { transform: scale(1) rotate(0); } 50% { transform: scale(1.5) rotate(200deg); } 100% { transform: scale(1) rotate(360deg); } }
+  #metas button .icone.festa { animation: girarTrofeu .8s ease-out; }
+
   .slot.sem-anim, .slot.sem-anim .medalha { animation: none; }
   @keyframes aparecer { from { transform: translateY(-8px); opacity: 0; } }
   @keyframes quicar { 0% { transform: scale(.3) rotate(-30deg); } 60% { transform: scale(1.35) rotate(10deg); } 100% { transform: scale(1); } }
@@ -154,6 +165,11 @@
   </div>
 
   <div id="lista"></div>
+</div>
+
+<div class="toast" id="toast">
+  <span class="icone">🏆</span>
+  <span><b>Easter egg encontrado!</b>Você achou o troféu escondido. Esse foi fácil; achar um vídeo é que é difícil.</span>
 </div>
 
 <script>
@@ -320,6 +336,7 @@ function montarMetas() {
     b.innerHTML = '<span class="icone">' + icone + '</span>';
     (function (i) {
       b.onclick = function () {
+        contarCliquesTrofeu(i);
         metaAtual = i;
         montarMetas();
         if (buscaAtual) buscaAtual.alterarMeta(i);
@@ -327,6 +344,29 @@ function montarMetas() {
       };
     })(i);
     box.appendChild(b);
+  }
+}
+
+/* ===== Easter egg: 5 cliques seguidos no troféu ===== */
+var cliquesTrofeu = 0, ultimoCliqueTrofeu = 0, toastTimer = null;
+function contarCliquesTrofeu(i) {
+  var agora = Date.now();
+  if (i !== 1) { cliquesTrofeu = 0; return; }
+  cliquesTrofeu = (agora - ultimoCliqueTrofeu < 1000) ? cliquesTrofeu + 1 : 1;
+  ultimoCliqueTrofeu = agora;
+  if (cliquesTrofeu >= 5) {
+    cliquesTrofeu = 0;
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (audio && audio.state === "suspended") audio.resume();
+    tada();
+    setTimeout(function () {
+      var icone = document.querySelector("#metas button .icone");
+      if (icone) icone.classList.add("festa");
+    }, 0);
+    var t = $("toast");
+    t.classList.add("visivel");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("visivel"); }, 4000);
   }
 }
 
