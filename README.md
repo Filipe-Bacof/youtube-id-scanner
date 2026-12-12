@@ -22,6 +22,6 @@ Dá para mudar a meta durante a procura ou interromper a qualquer momento.
 
 Os IDs do YouTube codificam um número aleatório de 64 bits: são 2⁶⁴ ≈ 18,4 quintilhões de IDs possíveis. Uma pesquisa da UMass Amherst estimou cerca de 14,8 bilhões de vídeos públicos em 2024, ou seja, aproximadamente 1 vídeo a cada 1,25 bilhão de IDs. Como os IDs são aleatórios, IDs vizinhos não têm relação nenhuma entre si. A 100 verificações por segundo, achar um único vídeo leva em média de 4 a 5 meses.
 
-## Tecnologias
+## [Tecnologias](https://github.com/Filipe-Bacof/Filipe-Bacof/blob/main/image.png)
 
 Um único arquivo `index.html` com HTML, CSS e JavaScript puros, sem dependências. O som é gerado no próprio navegador com a Web Audio API.
